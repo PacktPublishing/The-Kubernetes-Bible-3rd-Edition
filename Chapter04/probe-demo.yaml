@@ -1,0 +1,32 @@
+# Watch a liveness probe kill and restart a container.
+#
+# The agnhost `liveness` subcommand serves /healthz with 200 for 10 seconds,
+# then reports unhealthy for the rest of its (short) life.
+#
+#   $ kubectl apply -f probe-demo.yaml
+#   $ kubectl get pod probe-demo --watch
+#   ... RESTARTS climbs
+#   $ kubectl describe pod probe-demo | grep -A6 Events
+#   Warning  Unhealthy  kubelet  Liveness probe failed: HTTP probe failed with statuscode: 500
+#   Normal   Killing    kubelet  Container app failed liveness probe, will be restarted
+#
+# `Unhealthy` followed by `Killing` is the signature of a liveness restart.
+# If you see that pair across many Pods at once, suspect a shared dependency
+# in the liveness probe -- not the application.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-demo
+spec:
+  containers:
+    - name: app
+      image: registry.k8s.io/e2e-test-images/agnhost:2.40
+      args: ["liveness"]
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 128Mi }
+      livenessProbe:
+        httpGet: { path: /healthz, port: 8080 }
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        failureThreshold: 1

@@ -1,0 +1,17 @@
+# An entirely ordinary Pod that the `restricted` Pod Security Standard refuses.
+#
+# Expected result: rejected at ADMISSION, before persistence. The object never
+# exists -- `kubectl get pods -n hardened` will not show it.
+#
+#   $ kubectl apply -f hardened-namespace.yaml
+#   $ kubectl apply -f rejected-pod.yaml
+#   Error from server (Forbidden): ... violates PodSecurity "restricted:v1.36": ...
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rejected-pod
+  namespace: hardened
+spec:
+  containers:
+    - name: app
+      image: nginx:1.29

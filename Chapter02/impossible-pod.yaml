@@ -1,0 +1,23 @@
+# A Pod that passes admission but can never be scheduled.
+#
+# Contrast with rejected-pod.yaml. This object IS created and IS stored in etcd
+# -- it simply never gets a node. It stops at step 9 of the journey, not step 6.
+#
+#   $ kubectl apply -f impossible-pod.yaml
+#   pod/impossible created                 <-- admission said yes
+#   $ kubectl get pod impossible
+#   NAME         READY   STATUS    RESTARTS   AGE
+#   impossible   0/1     Pending   0          15s
+#   $ kubectl describe pod impossible | tail -5
+#   Warning  FailedScheduling  ...  default-scheduler  0/3 nodes are available: ...
+apiVersion: v1
+kind: Pod
+metadata:
+  name: impossible
+spec:
+  containers:
+    - name: app
+      image: nginx:1.29
+      resources:
+        requests:
+          cpu: "500"

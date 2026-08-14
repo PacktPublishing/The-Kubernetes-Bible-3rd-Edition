@@ -1,0 +1,43 @@
+# Indexed Job: static work partitioning with no queue and no coordination.
+#
+# completionMode: Indexed (stable since Kubernetes v1.24) gives each Pod a
+# unique JOB_COMPLETION_INDEX from 0..completions-1. Twelve shards, four at a
+# time, each worker knowing exactly which shard is its own.
+#
+# The index is also available in the Pod hostname and in the
+# batch.kubernetes.io/job-completion-index annotation.
+#
+#   $ kubectl apply -f indexed-job.yaml
+#   $ kubectl get pods -l batch.kubernetes.io/job-name=shard-report \
+#       -o custom-columns=NAME:.metadata.name,\
+#   INDEX:.metadata.annotations.batch\\.kubernetes\\.io/job-completion-index
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shard-report
+spec:
+  completions: 12
+  parallelism: 4
+  completionMode: Indexed
+  backoffLimitPerIndex: 2      # stable v1.33: retries are per index...
+  maxFailedIndexes: 3          # ...and we give up once 3 indexes have failed
+  ttlSecondsAfterFinished: 600 # never omit this: dead Jobs accumulate forever
+  activeDeadlineSeconds: 900   # the only hard stop; backoffLimit bounds
+                               # failures, not runtime
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: registry.k8s.io/e2e-test-images/agnhost:2.40
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "Processing shard ${JOB_COMPLETION_INDEX} of 12"
+              sleep 5
+              echo "Shard ${JOB_COMPLETION_INDEX} complete"
+          resources:
+            # Batch Pods are the most common source of accidentally-BestEffort
+            # workloads, because most Job examples omit this block.
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 128Mi }

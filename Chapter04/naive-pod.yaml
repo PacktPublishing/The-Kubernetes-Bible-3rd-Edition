@@ -1,0 +1,23 @@
+# The Pod most tutorials teach you to write.
+#
+# Four things are wrong with it from a production standpoint:
+#   1. `latest` is a mutable tag -- this manifest does not deploy a fixed artifact
+#   2. no `resources` -> QoS class BestEffort -> first Pod evicted under pressure
+#   3. no probes -> traffic is routed to it before it can serve, and forever after
+#      it deadlocks
+#   4. no `terminationGracePeriodSeconds` tuning and no preStop -> dropped
+#      requests on every deploy
+#
+# Compare with hardened-pod.yaml.
+#
+#   $ kubectl apply -f naive-pod.yaml
+#   $ kubectl get pod naive -o jsonpath='{.status.qosClass}'
+#   BestEffort
+apiVersion: v1
+kind: Pod
+metadata:
+  name: naive
+spec:
+  containers:
+    - name: app
+      image: nginx:latest

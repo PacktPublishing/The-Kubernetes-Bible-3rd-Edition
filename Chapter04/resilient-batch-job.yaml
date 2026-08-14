@@ -1,0 +1,50 @@
+# podFailurePolicy: stop wasting retries on failures that were never
+# the workload's fault. Stable since Kubernetes v1.31.
+#
+# Without it, backoffLimit treats every failure identically: a Pod evicted
+# because its node was drained for a routine upgrade burns a retry exactly
+# like a Pod that exited with a real application error. On a cluster using
+# spot instances, a long Job can exhaust its whole retry budget on
+# infrastructure churn without your code ever having failed.
+#
+# NOTE: restartPolicy: Never is REQUIRED when using podFailurePolicy.
+#
+#   $ kubectl apply -f resilient-batch-job.yaml
+#   $ kubectl get job resilient-batch -o jsonpath='{.status}' | python3 -m json.tool
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: resilient-batch
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 600
+  activeDeadlineSeconds: 900
+  podFailurePolicy:
+    rules:
+      # A configuration error will never succeed on retry. Fail now rather
+      # than four pointless retries over several minutes.
+      - action: FailJob
+        onExitCodes:
+          containerName: main
+          operator: In
+          values: [42]
+      # Preemption, node drains and evictions are not our failure.
+      # Do not count them against backoffLimit at all.
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  template:
+    spec:
+      restartPolicy: Never     # required by podFailurePolicy
+      containers:
+        - name: main
+          image: registry.k8s.io/e2e-test-images/agnhost:2.40
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "Starting batch run"
+              sleep 10
+              echo "Batch run complete"
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 128Mi }

@@ -1,0 +1,34 @@
+# PodDisruptionBudget: how many replicas may be removed at once.
+#
+# Deletion cost decides WHICH replica goes. A PDB decides HOW MANY may go --
+# and it is the mechanism most people are actually reaching for when they
+# discover deletion cost and find it disappointing.
+#
+# A PDB constrains VOLUNTARY disruption only: node drains, cluster autoscaler
+# consolidation, node pool rotation. It does nothing about a node whose
+# hardware fails, and it does not stop `kubectl delete pod`. It governs the
+# EVICTION API specifically -- which is what `kubectl drain` uses.
+#
+#   $ kubectl apply -f graceful-termination.yaml -f pod-disruption-budget.yaml
+#   $ kubectl get pdb graceful-web-pdb
+#   NAME               MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS
+#   graceful-web-pdb   N/A             1                 1
+#
+#   # watch it block a drain:
+#   $ kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+#   # evictions proceed only while the budget allows; otherwise the API
+#   # returns 429 Too Many Requests and the drain waits.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: graceful-web-pdb
+spec:
+  # Prefer maxUnavailable over minAvailable: it scales with the Deployment.
+  #
+  # `minAvailable: 2` on a Deployment you later scale to 2 replicas means NO
+  # Pod may ever be evicted, and every node drain in the cluster hangs on it.
+  # That is how PDBs end up being deleted at 3 a.m. during an upgrade.
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: graceful-web

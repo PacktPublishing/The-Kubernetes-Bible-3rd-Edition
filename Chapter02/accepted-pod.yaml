@@ -1,0 +1,31 @@
+# The same workload, compliant with the `restricted` Pod Security Standard.
+#
+# The four settings PSA insists on at the `restricted` level:
+#   - runAsNonRoot: true
+#   - seccompProfile.type: RuntimeDefault
+#   - allowPrivilegeEscalation: false
+#   - capabilities.drop: ["ALL"]
+#
+# Note the image change: the stock nginx image binds port 80 and needs root,
+# so it cannot satisfy runAsNonRoot. nginx-unprivileged binds 8080 as a normal
+# user. "Make the Pod compliant" often means "use an image built to be."
+apiVersion: v1
+kind: Pod
+metadata:
+  name: accepted-pod
+  namespace: hardened
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 101
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: nginxinc/nginx-unprivileged:1.29
+      ports:
+        - containerPort: 8080
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]

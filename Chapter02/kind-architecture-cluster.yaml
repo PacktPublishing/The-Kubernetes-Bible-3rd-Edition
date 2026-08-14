@@ -1,0 +1,10 @@
+# kind cluster used throughout Chapter 2.
+# One control plane node plus two workers, so that scheduling decisions
+# are visible and not trivially predetermined.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: kbible-arch
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

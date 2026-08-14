@@ -1,0 +1,56 @@
+# A CronJob with the four fields that prevent the usual production problems.
+#
+#   timeZone                  -- without it the schedule follows the
+#                                kube-controller-manager's zone (usually UTC).
+#                                "2 a.m." silently becoming 3 a.m. for half the
+#                                year is a classic. Note: CRON_TZ / TZ inside
+#                                the schedule string is NOT supported and will
+#                                be rejected by the API server.
+#   concurrencyPolicy: Forbid -- the default is Allow, which starts a second
+#                                run alongside a slow one. For anything
+#                                touching shared state that is a data
+#                                corruption bug waiting for a slow night.
+#   startingDeadlineSeconds   -- bounds how late a missed run may still start.
+#                                Keep it >= 10s: the controller only checks
+#                                every 10 seconds. Miss >100 start times and
+#                                the controller gives up entirely.
+#   history limits            -- without them, completed Jobs accumulate
+#                                indefinitely, all of them in etcd.
+#
+# The schedule below runs every 5 minutes so you can watch it. Change to
+# "0 2 * * *" for a real nightly job.
+#
+# CronJob execution is AT-LEAST-ONCE, not exactly-once. Controller restarts,
+# clock skew and missed deadlines can all produce a duplicate run. Your job
+# must be idempotent -- that correctness lives in your code, not the schedule.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly-reconcile
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: "Europe/Rome"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: reconcile
+              image: registry.k8s.io/e2e-test-images/agnhost:2.40
+              command: ["sh", "-c"]
+              args:
+                - |
+                  echo "Reconciling at $(date -Iseconds)"
+                  sleep 5
+                  echo "Reconcile complete"
+              resources:
+                requests: { cpu: 200m, memory: 256Mi }
+                limits: { memory: 512Mi }

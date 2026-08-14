@@ -1,0 +1,37 @@
+# CEL-based admission policy: every Deployment must carry a `cost-center` label.
+#
+# ValidatingAdmissionPolicy has been GA since Kubernetes v1.30. Unlike a webhook
+# it is evaluated inside the API server: microseconds of latency, no network
+# call, and it cannot be unavailable or deadlock the cluster.
+#
+# The policy and its binding are separate objects on purpose. The same rule can
+# run in Audit mode cluster-wide and in Deny mode only where teams are ready.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-cost-center
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  validations:
+    - expression: "has(object.metadata.labels) && 'cost-center' in object.metadata.labels"
+      message: "Every Deployment must carry a 'cost-center' label."
+---
+# A policy does nothing until it is bound to a scope.
+# Here it applies only to namespaces labelled `governance=enforced`.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-cost-center-binding
+spec:
+  policyName: require-cost-center
+  validationActions: ["Deny", "Audit"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        governance: enforced

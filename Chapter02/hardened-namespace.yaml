@@ -1,0 +1,20 @@
+# Namespace with Pod Security Admission enforcing the "restricted" standard.
+#
+# PSA is a built-in admission controller (the `PodSecurity` plugin), enabled by
+# default since Kubernetes v1.25. Nothing needs to be installed to use it.
+#
+#   enforce -> reject violating Pods
+#   warn    -> return a warning to the client, but admit the Pod
+#   audit   -> record a violation annotation in the audit log
+#
+# Rolling this out on an existing cluster: set warn + audit first, watch what
+# breaks for a release cycle, then add enforce.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hardened
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
