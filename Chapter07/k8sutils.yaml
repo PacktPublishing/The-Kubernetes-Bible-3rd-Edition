@@ -7,7 +7,7 @@ metadata:
 spec:
   containers:
     - name: k8sutils
-      image: quay.io/iamgini/k8sutils:debian12
+      image: quay.io/iamgini/k8sutils:debian13
       command:
         - sleep
         - "infinity"

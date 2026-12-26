@@ -1,9 +1,6 @@
 # k8sutils
-FROM debian:12
-RUN export DEBIAN_FRONTEND=noninteractive && \
-    apt-get update && \
-    apt-get -y install --no-install-recommends dnsutils && \
-    apt-get -y install wget && \
-    apt-get -y install curl && \
-    apt-get clean && \
+FROM debian:13-slim
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      bind9-dnsutils ca-certificates curl wget && \
     rm -rf /var/lib/apt/lists/*
