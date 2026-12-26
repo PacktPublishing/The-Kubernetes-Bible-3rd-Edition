@@ -1,6 +1,6 @@
-# Exposing Your Pods with Services
+# Exposing Pods to the Network with Services
 
-## Creat a Kubernetes Cluster
+## Create a Kubernetes cluster
 
 ```shell
 $ minikube start \
@@ -32,8 +32,8 @@ $ kubectl wait --for=condition=Ready pod/new-nginx-pod --timeout=120s
 pod/new-nginx-pod condition met
 
 $ kubectl get po -o wide
-NAME            READY   STATUS    RESTARTS   AGE   IP             NODE       NOMINATED NODE   READINESS GATES
-new-nginx-pod   1/1     Running   0          97s   10.244.0.110   minikube   <none>           <none>
+NAME            READY   STATUS    RESTARTS   AGE   IP               NODE           NOMINATED NODE   READINESS GATES
+new-nginx-pod   1/1     Running   0          11s   10.244.205.195   minikube-m02   <none>           <none>
 ```
 
 ## service-traffic-distribution
@@ -113,40 +113,6 @@ NAME          ADDRESSTYPE   PORTS   ENDPOINTS        AGE
 nginx-4gkvn   IPv4          80      10.244.205.196   8m6s
 ```
 
-```shell
-# if you want to test it with NodePort in minikube
-$ kubectl expose pod nginx --port=80 --type=NodePort
-service/nginx exposed
-
-$ minikube service --url nginx
-http://192.168.49.2:32156
-
-$ curl http://192.168.49.2:32156
-<!DOCTYPE html>
-<html>
-<head>
-<title>Welcome to nginx!</title>
-<style>
-html { color-scheme: light dark; }
-body { width: 35em; margin: 0 auto;
-font-family: Tahoma, Verdana, Arial, sans-serif; }
-</style>
-</head>
-<body>
-<h1>Welcome to nginx!</h1>
-<p>If you see this page, the nginx web server is successfully installed and
-working. Further configuration is required.</p>
-
-<p>For online documentation and support please refer to
-<a href="http://nginx.org/">nginx.org</a>.<br/>
-Commercial support is available at
-<a href="http://nginx.com/">nginx.com</a>.</p>
-
-<p><em>Thank you for using nginx.</em></p>
-</body>
-</html>
-```
-
 ## Utility Pod - k8sutils
 
 ```shell
@@ -209,7 +175,7 @@ $ minikube ip
 $ minikube service --url nodeport-whoami
 http://192.168.39.162:30001
 
-# Call the Service several
+# Call the Service several times
 $ for i in 1 2 3 4 5 6; do curl -s http://$(minikube ip):30001 | grep Hostname; done
 Hostname: whoami1
 Hostname: whoami2
@@ -217,12 +183,6 @@ Hostname: whoami1
 Hostname: whoami2
 Hostname: whoami1
 Hostname: whoami1
-
-$ kubectl get service
-NAME              TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
-example-service   ClusterIP   10.106.224.122   <none>        80/TCP         26d
-kubernetes        ClusterIP   10.96.0.1        <none>        443/TCP        26d
-nodeport-whoami   NodePort    10.100.85.171    <none>        80:30001/TCP   21s
 
 $ kubectl describe service nodeport-whoami
 Name:                     nodeport-whoami
@@ -317,7 +277,7 @@ nginx-clusterip   ClusterIP   10.98.205.86   <none>        80/TCP    118s
 
 ### appProtocol
 
-```shell
+```yaml
   ports:
     - name: grpc
       port: 50051
@@ -342,7 +302,6 @@ service/nginx-clusterip-headless created
 $ kubectl get svc nginx-clusterip-headless
 NAME                       TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
 nginx-clusterip-headless   ClusterIP   None         <none>        80/TCP    51s
-$ kubectl exec k8sutils -- nslookup nginx-clusterip-headless.default.svc.cluster.local
 
 $ kubectl exec k8sutils -- nslookup nginx-clusterip-headless.default.svc.cluster.local
 ...<removed for brevity>...
@@ -414,21 +373,6 @@ $ sleep 20
 $ kubectl get pod nginx-pod-with-readiness-http
 NAME                            READY   STATUS    RESTARTS   AGE
 nginx-pod-with-readiness-http   1/1     Running   0          70s
-```
-
-
-## Named port
-
-```yaml
-ports:
-- name: liveness-port
-  containerPort: 8080
-  hostPort: 8080
-
-livenessProbe:
-  httpGet:
-    path: /healthz
-    port: liveness-port
 ```
 
 ## Troubleshooting Services
