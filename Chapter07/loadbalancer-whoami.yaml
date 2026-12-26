@@ -1,0 +1,12 @@
+# loadbalancer-whoami.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: loadbalancer-whoami
+spec:
+  type: LoadBalancer
+  selector:
+    app: whoami
+  ports:
+    - port: 80
+      targetPort: 80
