@@ -1,0 +1,19 @@
+# loadbalancer-mixed-protocol.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-external
+spec:
+  type: LoadBalancer
+  loadBalancerClass: example.com/internal-vip
+  selector:
+    app: dns-server
+  ports:
+    - name: dns-udp
+      protocol: UDP
+      port: 53
+      targetPort: 53
+    - name: dns-tcp
+      protocol: TCP
+      port: 53
+      targetPort: 53

@@ -1,0 +1,12 @@
+# service-traffic-distribution.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-same-zone
+spec:
+  selector:
+    app: webapp
+  trafficDistribution: PreferSameZone
+  ports:
+    - port: 80
+      targetPort: 80

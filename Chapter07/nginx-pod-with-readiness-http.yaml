@@ -6,10 +6,10 @@ metadata:
 spec:
   containers:
     - name: nginx-pod-with-readiness-http
-      image: nginx
+      image: nginx:1.30
       readinessProbe:
         initialDelaySeconds: 5
         periodSeconds: 5
         httpGet:
-          path: /ready
+          path: /
           port: 80
