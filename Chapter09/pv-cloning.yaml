@@ -3,14 +3,14 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: cloned-pvc
-  namespace: mynamespace
+  namespace: dynamicstorage
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: custom-storage-class
+  storageClassName: csi-hostpath-sc
   resources:
     requests:
-      storage: 5Gi
+      storage: 1Gi
   dataSource:
     kind: PersistentVolumeClaim
-    name: original-pvc
+    name: csi-pvc

@@ -5,10 +5,10 @@ metadata:
   name: nginx-dynamic-storage
 spec:
   containers:
-    - image: nginx
+    - image: nginx:1.30
       name: nginx
       volumeMounts:
-        - mountPath: "/var/www/html"
+        - mountPath: "/usr/share/nginx/html"
           name: mypersistentvolume
   volumes:
     - name: mypersistentvolume
