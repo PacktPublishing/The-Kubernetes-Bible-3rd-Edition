@@ -287,3 +287,127 @@ $ minikube addons enable csi-hostpath-driver
 ...<removed for brevity>...
 🌟  The 'csi-hostpath-driver' addon is enabled
 ```
+
+```shell
+$ kubectl get sc
+NAME                 PROVISIONER                RECLAIMPOLICY   VOLUMEBINDINGMODE   ALLOWVOLUMEEXPANSION   AGE
+csi-hostpath-sc      hostpath.csi.k8s.io        Delete          Immediate           false                  10m
+standard (default)   k8s.io/minikube-hostpath   Delete          Immediate           false                  4d1h
+$ kubectl get csidrivers
+NAME                  ATTACHREQUIRED   PODINFOONMOUNT   STORAGECAPACITY   TOKENREQUESTS   REQUIRESREPUBLISH   MODES                  AGE
+hostpath.csi.k8s.io   false            true             true              <unset>         false               Persistent,Ephemeral   10m
+$ kubectl get pods -n kube-system | grep csi
+csi-hostpath-attacher-0                   1/1     Running   0              10m
+csi-hostpath-resizer-0                    1/1     Running   0              10m
+csi-hostpathplugin-c8llc                  6/6     Running   0              10m
+````
+
+Demo for CSI
+
+```shell
+$ kubectl apply -f csi-demo.yaml
+persistentvolumeclaim/csi-pvc created
+pod/csi-writer created
+
+$ kubectl get pvc,pod -n dynamicstorage
+NAME                            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/csi-pvc   Bound    pvc-c51b54fe-c978-4cfd-82fd-238c84476926   1Gi        RWO            csi-hostpath-sc   <unset>                 97s
+
+NAME             READY   STATUS    RESTARTS   AGE
+pod/csi-writer   1/1     Running   0          97s
+
+$ kubectl exec csi-writer -n dynamicstorage -- cat /data/log.txt
+Wed Dec 30 02:17:45 UTC 2026
+```
+
+```shell
+$ kubectl apply -f pod-generic-ephemeral.yaml
+pod/scratch-demo created
+
+$ kubectl get pvc -n dynamicstorage
+NAME                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+csi-pvc                Bound    pvc-c51b54fe-c978-4cfd-82fd-238c84476926   1Gi        RWO            csi-hostpath-sc   <unset>                 17m
+scratch-demo-scratch   Bound    pvc-f87071b5-c5ba-41bf-8e10-1baf14ca4dca   1Gi        RWO            csi-hostpath-sc   <unset>                 5s
+
+$ kubectl delete pod scratch-demo -n dynamicstorage
+pod "scratch-demo" deleted from dynamicstorage namespace
+
+$ kubectl get pvc -n dynamicstorage
+NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+csi-pvc   Bound    pvc-c51b54fe-c978-4cfd-82fd-238c84476926   1Gi        RWO            csi-hostpath-sc   <unset>                 19m
+```
+
+## PVC Cloning
+
+```shell
+$ kubectl delete pod csi-writer -n dynamicstorage
+pod "csi-writer" deleted from dynamicstorage namespace
+
+$ kubectl apply -f pvc-cloning.yaml
+persistentvolumeclaim/cloned-pvc created
+
+$ kubectl get pvc -n dynamicstorage
+NAME         STATUS    VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+cloned-pvc   Pending                                                                        csi-hostpath-sc   <unset>                 6s
+csi-pvc      Bound     pvc-c51b54fe-c978-4cfd-82fd-238c84476926   1Gi        RWO            csi-hostpath-sc   <unset>                 25m
+```
+
+```shell
+$ kubectl apply -f volume-snapshot.yaml
+volumesnapshot.snapshot.storage.k8s.io/csi-pvc-snapshot created
+$ kubectl get volumesnapshot -n dynamicstorage
+NAME               READYTOUSE   SOURCEPVC   SOURCESNAPSHOTCONTENT   RESTORESIZE   SNAPSHOTCLASS            SNAPSHOTCONTENT                                    CREATIONTIME   AGE
+csi-pvc-snapshot   true         csi-pvc                             1Gi           csi-hostpath-snapclass   snapcontent-6eb2ba4f-bbf7-4abe-a0a1-5664fa4cb2d0   5s             5s
+$ kubectl apply -f pvc-from-snapshot.yaml
+persistentvolumeclaim/restored-pvc created
+
+$ kubectl get pvc -n dynamicstorage
+NAME           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+cloned-pvc     Bound    pvc-2bb04d64-32bd-4708-a6e8-6c34680dba72   1Gi        RWO            csi-hostpath-sc   <unset>                 5m20s
+csi-pvc        Bound    pvc-c51b54fe-c978-4cfd-82fd-238c84476926   1Gi        RWO            csi-hostpath-sc   <unset>                 30m
+restored-pvc   Bound    pvc-c5b97d68-b3f3-416e-8160-ff00cb553f63   1Gi        RWO            csi-hostpath-sc   <unset>                 77s
+```
+
+## Volume Expansion
+
+```shell
+$ kubectl patch sc csi-hostpath-sc -p '{"allowVolumeExpansion":true}'
+storageclass.storage.k8s.io/csi-hostpath-sc patched
+
+$ kubectl apply -f csi-demo.yaml
+persistentvolumeclaim/csi-pvc unchanged
+pod/csi-writer created
+
+$ kubectl patch pvc csi-pvc -n dynamicstorage -p '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'
+persistentvolumeclaim/csi-pvc patched
+
+$ kubectl get pvc csi-pvc -n dynamicstorage
+NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+csi-pvc   Bound    pvc-c51b54fe-c978-4cfd-82fd-238c84476926   2Gi        RWO            csi-hostpath-sc   <unset>                 36m
+```
+
+```shell
+$ kubectl get pvc -A -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,UNUSED:.status.conditions[?(@.type=="Unused")].status'
+NS               NAME           UNUSED
+dynamicstorage   cloned-pvc     True
+dynamicstorage   csi-pvc        False
+dynamicstorage   restored-pvc   True
+```
+
+## SELinux labels on shared volumes
+
+```shell
+$ kubectl delete ns dynamicstorage pv-ns
+namespace "dynamicstorage" deleted
+namespace "pv-ns" deleted
+```
+## Troubleshooting persistent storage
+
+```shell
+$ kubectl get pvc,pv -n <namespace>
+$ kubectl describe pvc <pvc> -n <namespace>
+$ kubectl describe pod <pod> -n <namespace>
+$ kubectl get events -n <namespace> --sort-by=.lastTimestamp
+$ kubectl get volumeattachments
+$ kubectl get csidrivers,csinodes
+```
