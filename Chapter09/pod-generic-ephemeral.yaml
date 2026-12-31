@@ -1,0 +1,24 @@
+# pod-generic-ephemeral.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scratch-demo
+  namespace: dynamicstorage
+spec:
+  containers:
+    - name: app
+      image: busybox:1.37
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+  volumes:
+    - name: scratch
+      ephemeral:
+        volumeClaimTemplate:
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            storageClassName: csi-hostpath-sc
+            resources:
+              requests:
+                storage: 1Gi

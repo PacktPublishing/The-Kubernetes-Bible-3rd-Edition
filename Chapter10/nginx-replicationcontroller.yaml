@@ -1,0 +1,22 @@
+# nginx-replicationcontroller.yaml
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: nginx-replicationcontroller-example
+  namespace: rs-ns
+spec:
+  replicas: 3
+  selector:
+    app: nginx-rc
+    environment: test
+  template:
+    metadata:
+      labels:
+        app: nginx-rc
+        environment: test
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.30
+          ports:
+            - containerPort: 80

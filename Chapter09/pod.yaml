@@ -1,0 +1,17 @@
+# pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+  namespace: pv-ns
+spec:
+  containers:
+    - image: nginx:1.30
+      name: nginx
+      volumeMounts:
+        - mountPath: "/usr/share/nginx/html"
+          name: mypersistentvolume
+  volumes:
+    - name: mypersistentvolume
+      persistentVolumeClaim:
+        claimName: my-hostpath-pvc
