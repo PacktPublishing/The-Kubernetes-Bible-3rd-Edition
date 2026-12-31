@@ -5,27 +5,27 @@
 ```shell
 $ kubectl apply -f nginx-configmap.yaml
 configmap/nginx-hello created
+
 $ kubectl apply -f nginx-pod.yaml
 pod/nginx-hello created
+```
 
+```shell
 $ kubectl get pod,cm
 NAME              READY   STATUS    RESTARTS   AGE
-pod/nginx-hello   1/1     Running   0          7m26s
+pod/nginx-hello   1/1     Running   0          46s
 
 NAME                         DATA   AGE
-configmap/kube-root-ca.crt   1      7d17h
-configmap/nginx-hello        2      7m31s
+configmap/kube-root-ca.crt   1      5d17h
+configmap/nginx-hello        2      51s
 ```
 
 ```shell
 $ kubectl exec -t pod/nginx-hello -- ls -al /usr/share/nginx/html/hello/
 total 12
-drwxrwxrwx 3 root root 4096 Sep  7 21:19 .
-drwxr-xr-x 1 root root 4096 Sep  7 21:20 ..
-drwxr-xr-x 2 root root 4096 Sep  7 21:19 ..2024_09_07_21_19_53.724649770
-lrwxrwxrwx 1 root root   31 Sep  7 21:19 ..data -> ..2024_09_07_21_19_53.724649770
-lrwxrwxrwx 1 root root   18 Sep  7 21:19 hello1.html -> ..data/hello1.html
-lrwxrwxrwx 1 root root   18 Sep  7 21:19 hello2.html -> ..data/hello2.html
+...<removed for brevity>...
+lrwxrwxrwx 1 root root   18 Dec 31 00:50 hello1.html -> ..data/hello1.html
+lrwxrwxrwx 1 root root   18 Dec 31 00:50 hello2.html -> ..data/hello2.html
 ```
 
 ```shell
@@ -41,6 +41,7 @@ $ curl 127.0.0.1:8080/hello/hello1.html
 <html>
   hello world 1
 </html>
+
 
 $ curl 127.0.0.1:8080/hello/hello2.html
 <html>
