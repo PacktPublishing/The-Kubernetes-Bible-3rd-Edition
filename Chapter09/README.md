@@ -243,10 +243,10 @@ persistentvolumeclaim/my-dynamic-hostpath-pvc created
 
 $ kubectl get pod,pvc,pv -n dynamicstorage
 NAME                                            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-persistentvolumeclaim/my-dynamic-hostpath-pvc   Bound    pvc-54289397-483d-4729-a8f6-9b5df796c8c5   1Gi        RWO            standard       <unset>                 22m
+persistentvolumeclaim/my-dynamic-hostpath-pvc   Bound    pvc-370f7b28-c8c1-4d21-a509-1c259d1c49f6   1Gi        RWO            standard       <unset>                 6s
 
 NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                                    STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
-persistentvolume/pvc-54289397-483d-4729-a8f6-9b5df796c8c5   1Gi        RWO            Delete           Bound    dynamicstorage/my-dynamic-hostpath-pvc   standard       <unset>                          116s
+persistentvolume/pvc-370f7b28-c8c1-4d21-a509-1c259d1c49f6   1Gi        RWO            Delete           Bound    dynamicstorage/my-dynamic-hostpath-pvc   standard       <unset>                          6s
 ```
 
 > **Note:** If the PVC stays `Pending` on minikube, check that the provisioner is running with `kubectl get pod storage-provisioner -n kube-system`. If it is missing, restart the addon:
